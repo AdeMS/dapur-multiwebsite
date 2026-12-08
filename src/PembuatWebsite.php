@@ -14,9 +14,47 @@ use RuntimeException;
  */
 final class PembuatWebsite
 {
+    /** Modul aset Dapur (adems/dapur-asset), yang melayani /asset/... lewat PHP. */
+    public const MODUL_ASET = 'AdeMS\\Dapur\\Asset\\ConfigProvider';
+
+    /** @param ?bool $modulAset null = dikenali dari config/modul.local.php inti */
     public function __construct(
         private readonly string $folderInti,
+        private readonly ?bool $modulAset = null,
     ) {
+    }
+
+    /**
+     * Modul aset aktif bila salah satu modul di config/modul.local.php inti adalah modul aset, atau konfigurasinya
+     * mendaftarkan helper aset() (modul aset terbawa modul lain, mis. dashboard 2.9 ke atas). Sama dengan pengenalan
+     * di bin/setup-bootstrap.php inti. Modul yang gagal dijalankan dilewati.
+     */
+    public function modulAsetAktif(): bool
+    {
+        if ($this->modulAset !== null) {
+            return $this->modulAset;
+        }
+
+        $file  = $this->folderInti . '/config/modul.local.php';
+        $modul = is_file($file) ? (static fn (string $f): mixed => include $f)($file) : [];
+        foreach (is_array($modul) ? $modul : [] as $kelas) {
+            if ($kelas === self::MODUL_ASET) {
+                return true;
+            }
+            if (! is_string($kelas) || ! class_exists($kelas)) {
+                continue;
+            }
+            try {
+                $config = (new $kelas())();
+            } catch (\Throwable) {
+                continue;
+            }
+            if (is_array($config) && isset($config['view_helpers']['aliases']['aset'])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -98,7 +136,7 @@ final class PembuatWebsite
         $judulDipakai = $sudahAda ? ($judulLama ?? $nama) : ($judul ?? $nama);
         $diabaikan    = $sudahAda && $judul !== null && $judul !== $judulDipakai ? $judul : null;
 
-        return new HasilBuatWebsite($nama, $lokasi, $judulDipakai, $aliasSah, $dibuat, $fileWebsite, $diabaikan);
+        return new HasilBuatWebsite($nama, $lokasi, $judulDipakai, $aliasSah, $dibuat, $fileWebsite, $diabaikan, $lokasi !== null && $this->modulAsetAktif());
     }
 
     /** Judul dari website.php yang sudah ada; null bila tidak ada atau file tidak bisa dibaca. */
@@ -151,8 +189,10 @@ final class PembuatWebsite
             $this->file($lokasi . '/public/.htaccess', (string) file_get_contents($htaccess), $dibuat);
         }
 
+        // Tanpa modul aset, /asset/... dilayani langsung dari public/asset inti lewat symlink. Dengan modul aset semuanya
+        // dilayani PHP, dan symlink justru berbahaya: bila folder tujuannya hilang, web server menolak semua /asset/....
         $aset = $lokasi . '/public/asset';
-        if (! file_exists($aset) && ! is_link($aset)) {
+        if (! $this->modulAsetAktif() && ! file_exists($aset) && ! is_link($aset)) {
             if (! @symlink($this->folderInti . '/public/asset', $aset)) {
                 throw new RuntimeException(sprintf("Gagal membuat symlink '%s'.", $aset));
             }
