@@ -121,9 +121,14 @@ Document root domain mengarah ke `public/` milik website:
 ├── module/                ← modul khusus website: Nama\ dimuat dari module/Nama/src/
 └── public/
     ├── .htaccess          ← salin dari public/.htaccess inti
-    ├── asset              ← symlink ke public/asset inti
+    ├── asset              ← symlink ke public/asset inti (hanya tanpa modul aset)
     └── index.php
 ```
+
+Symlink `public/asset` hanya dibuat `buat-website` bila modul aset Dapur (adems/dapur-asset) **tidak** aktif. Dengan
+modul aset (tertulis di `config/modul.local.php` inti, atau terbawa modul lain seperti dapur-dashboard), semua alamat
+`/asset/...` dilayani lewat PHP, sehingga symlink tidak diperlukan. Symlink lama di website yang sudah ada boleh
+dihapus: bila folder tujuannya hilang, web server menolak semua `/asset/...` di website itu.
 
 `public/index.php` milik website cukup beberapa baris:
 
