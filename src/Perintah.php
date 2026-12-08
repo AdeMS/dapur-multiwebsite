@@ -95,6 +95,10 @@ final class Perintah
             printf("  Ubah 'judul' di file itu, lalu jalankan: php dapur clear-config-cache --website=%s%s", $hasil->nama, PHP_EOL);
         }
 
+        if ($hasil->asetLewatModul) {
+            echo PHP_EOL, 'Catatan: modul aset aktif, jadi /asset/... dilayani lewat PHP; symlink public/asset tidak dibuat.', PHP_EOL;
+        }
+
         echo PHP_EOL, 'Langkah berikutnya:', PHP_EOL;
         printf("  - Arahkan document root domain ke %s/public%s", $akar, PHP_EOL);
         printf(
