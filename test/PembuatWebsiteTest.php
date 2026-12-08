@@ -79,6 +79,24 @@ final class PembuatWebsiteTest extends TestCase
         self::assertSame($this->inti . '/public/asset', readlink($lokasi . '/public/asset'));
     }
 
+    public function testTanpaSymlinkAsetBilaModulAsetAktif(): void
+    {
+        // Modul aset tertulis langsung di config/modul.local.php inti.
+        file_put_contents($this->inti . '/config/modul.local.php', "<?php return ['AdeMS\\\\Dapur\\\\Asset\\\\ConfigProvider'];");
+        $lokasi = $this->folder . '/domain.uji';
+        $hasil  = (new PembuatWebsite($this->inti))->buat('domain.uji', $lokasi);
+
+        self::assertTrue($hasil->asetLewatModul);
+        self::assertFalse(is_link($lokasi . '/public/asset') || file_exists($lokasi . '/public/asset'));
+        self::assertFileExists($lokasi . '/public/index.php');
+
+        // Tanpa modul aset: symlink tetap dibuat seperti dulu.
+        self::assertFalse((new PembuatWebsite($this->inti, false))->modulAsetAktif());
+        $lain = $this->folder . '/lain.uji';
+        self::assertFalse((new PembuatWebsite($this->inti, false))->buat('lain.uji', $lain)->asetLewatModul);
+        self::assertTrue(is_link($lain . '/public/asset'));
+    }
+
     public function testFileLamaDanCatatanDaftarTetapUtuh(): void
     {
         $lokasi = $this->folder . '/domain.uji';
