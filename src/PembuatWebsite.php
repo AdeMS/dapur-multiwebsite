@@ -14,7 +14,7 @@ use RuntimeException;
  */
 final class PembuatWebsite
 {
-    /** Modul aset Dapur (adems/dapur-asset), yang melayani /asset/... lewat PHP. */
+    /** Modul aset Dapur (adems/dapur-aset), yang melayani /asset/... lewat PHP. */
     public const MODUL_ASET = 'AdeMS\\Dapur\\Asset\\ConfigProvider';
 
     /** @param ?bool $modulAset null = dikenali dari config/modul.local.php inti */
